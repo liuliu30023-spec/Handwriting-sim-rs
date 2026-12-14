@@ -1,0 +1,34 @@
+name: Build iOS IPA (unsigned)
+permissions:
+  contents: write
+on:
+  workflow_dispatch:
+jobs:
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - run: pnpm install
+      - run: pnpm tauri ios init --ci
+      - run: pnpm tauri ios build --no-sign --ci
+      - name: Collect IPA
+        run: |
+          find src-tauri/gen/apple -name '*.ipa' -print
+          IPA=$(find src-tauri/gen/apple -name '*.ipa' | head -1)
+          cp "$IPA" Handwriting-sim-unsigned.ipa
+          ls -lh Handwriting-sim-unsigned.ipa
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-v1
+          name: Handwriting-sim iOS IPA
+          files: Handwriting-sim-unsigned.ipa
