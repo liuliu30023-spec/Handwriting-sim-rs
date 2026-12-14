@@ -18,6 +18,14 @@ jobs:
         with:
           targets: aarch64-apple-ios
       - run: pnpm install
+      - name: Add iOS lib target
+        run: |
+          cp src-tauri/src/main.rs src-tauri/src/lib.rs
+          perl -ni -e 'print unless /windows_subsystem/' src-tauri/src/lib.rs
+          perl -0pi -e 's/^pub fn run\(\) \{/#[cfg_attr(mobile, tauri::mobile_entry_point)]\npub fn run() {/m' src-tauri/src/lib.rs
+          printf '\n[lib]\nname = "handwrite_sim_tauri_lib"\ncrate-type = ["staticlib", "cdylib", "rlib"]\n' >> src-tauri/Cargo.toml
+          grep -A3 '^\[lib\]' src-tauri/Cargo.toml
+          grep -B1 '^pub fn run' src-tauri/src/lib.rs
       - run: pnpm tauri ios init --ci
       - run: pnpm tauri ios build --no-sign --ci
       - name: Collect IPA
